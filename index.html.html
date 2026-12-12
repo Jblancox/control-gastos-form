@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro Rápido de Gastos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500 selection:text-slate-950">
+  <!-- Contenedor principal adaptable a móvil y escritorio -->
+  <div class="mx-auto w-full max-w-xl px-4 py-5 sm:px-6 sm:py-8">
+    <!-- Encabezado superior -->
+    <header class="mb-5 flex items-start justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 shadow-xl">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span>Control Operativo Mensual</span>
+        </div>
+        <h1 class="mt-2.5 text-xl sm:text-2xl font-bold tracking-tight text-white">
+          Registro Rápido de Gastos
+        </h1>
+        <p class="mt-1 text-xs sm:text-sm text-slate-400">
+          Registra tus gastos en segundos y envíalos a Google Sheets.
+        </p>
+      </div>
+
+      <!-- Botón para abrir/cerrar panel de conexión y seguridad -->
+      <button
+        id="toggleConfigBtn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="connectionPanel"
+        class="shrink-0 rounded-2xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 hover:bg-slate-700 active:scale-[0.99] transition focus:outline-none focus:ring-2 focus:ring-emerald-400"
+      >
+        Conexión y Seguridad
+      </button>
+    </header>
+
+    <!-- Banner de estado de conexión -->
+    <div
+      id="connectionBanner"
+      class="mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-center justify-between gap-3"
+    >
+      <div id="connectionStatusText" class="leading-snug">
+        Configura tu URL de Google Apps Script (/exec) y tu Clave Secreta en el panel de conexión.
+      </div>
+      <button
+        id="openConfigQuickBtn"
+        type="button"
+        class="shrink-0 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 transition"
+      >
+        Configurar
+      </button>
+    </div>
+
+    <!-- Panel desplegable: Conexión y Seguridad -->
+    <section
+      id="connectionPanel"
+      class="hidden mb-6 rounded-3xl border border-slate-800 bg-slate-900 p-4 sm:p-6 shadow-2xl space-y-5"
+    >
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Conexión y Seguridad</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Los datos se guardan únicamente en este navegador (localStorage).
+          </p>
+        </div>
+        <button
+          id="closeConfigBtn"
+          type="button"
+          class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700"
+        >
+          Cerrar
+        </button>
+      </div>
+
+      <!-- URL de Web App de Google Apps Script -->
+      <div>
+        <label for="webhookUrlInput" class="block text-sm font-semibold text-slate-200 mb-1.5">
+          URL de Web App de Google Apps Script (/exec)
+        </label>
+        <input
+          id="webhookUrlInput"
+          type="url"
+          autocomplete="off"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+        />
+      </div>
+
+      <!-- Clave Secreta (Token) -->
+      <div>
+        <label for="secretKeyInput" class="block text-sm font-semibold text-slate-200 mb-1.5">
+          Clave Secreta (Token)
+        </label>
+        <div class="flex gap-2">
+          <input
+            id="secretKeyInput"
+            type="password"
+            autocomplete="off"
+            placeholder="Ingresa tu clave secreta configurada en Apps Script"
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          />
+          <button
+            id="toggleSecretVisibilityBtn"
+            type="button"
+            class="shrink-0 rounded-2xl border border-slate-700 bg-slate-800 px-3.5 py-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
+          >
+            Mostrar
+          </button>
+        </div>
+      </div>
+
+      <!-- Acciones de configuración -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <button
+          id="clearConfigBtn"
+          type="button"
+          class="rounded-2xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:bg-rose-500/20 hover:border-rose-500/40 hover:text-rose-200 transition"
+        >
+          Borrar credenciales locales
+        </button>
+        <button
+          id="saveConfigBtn"
+          type="button"
+          class="rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 active:scale-[0.99] transition"
+        >
+          Guardar conexión
+        </button>
+      </div>
+
+      <p id="configFeedback" class="text-xs min-h-[1rem]"></p>
+    </section>
+
+    <!-- Formulario principal de Registro Rápido -->
+    <main class="rounded-3xl border border-slate-800 bg-slate-900 p-4 sm:p-6 shadow-2xl">
+      <form id="expenseForm" novalidate class="space-y-5">
+        <!-- 1. Fecha del gasto -->
+        <div>
+          <label for="expenseDate" class="block text-sm font-semibold text-slate-200 mb-1.5">
+            1. Fecha del gasto
+          </label>
+          <input
+            id="expenseDate"
+            name="fecha"
+            type="date"
+            required
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-base font-medium text-white focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          />
+          <p class="mt-1 text-xs text-slate-400">
+            Prellenada con hoy en tu zona horaria local.
+          </p>
+        </div>
+
+        <!-- 2. Selector de Rubro -->
+        <div>
+          <label for="categorySelect" class="block text-sm font-semibold text-slate-200 mb-1.5">
+            2. Rubro
+          </label>
+          <select
+            id="categorySelect"
+            name="rubro"
+            required
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-base font-medium text-white focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          >
+            <option value="" disabled selected>Selecciona un rubro...</option>
+          </select>
+        </div>
+
+        <!-- 3. Monto Nominal -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="amountInput" class="block text-sm font-semibold text-slate-200">
+              3. Monto Nominal
+            </label>
+            <span class="text-xs text-slate-400">Mayor a 0</span>
+          </div>
+          <input
+            id="amountInput"
+            name="monto"
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            required
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-lg font-bold text-white placeholder-slate-600 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          />
+          <p id="amountError" class="mt-1.5 text-xs font-medium text-rose-400 min-h-[1rem]"></p>
+        </div>
+
+        <!-- 4. Selector rápido Aplica Factor R (Sí / No) -->
+        <div>
+          <span class="block text-sm font-semibold text-slate-200 mb-1.5">
+            4. Aplica Factor R
+          </span>
+          <div id="factorRContainer" class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Aplica Factor R">
+            <button
+              type="button"
+              role="radio"
+              aria-checked="true"
+              data-factor="Sí"
+              class="factor-btn rounded-2xl border border-emerald-400 bg-emerald-500/20 px-4 py-3 text-sm font-bold text-emerald-200 ring-2 ring-emerald-400/40 transition active:scale-[0.98]"
+            >
+              Sí
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked="false"
+              data-factor="No"
+              class="factor-btn rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-800/70 transition active:scale-[0.98]"
+            >
+              No
+            </button>
+          </div>
+          <input type="hidden" id="factorRInput" name="aplicaFactorR" value="Sí" />
+          <p class="mt-1.5 text-xs text-slate-400">
+            La hoja calculará el Monto R usando la pestaña <code class="text-slate-200">Parametros</code>.
+          </p>
+        </div>
+
+        <!-- 5. Selector rápido de Método de pago -->
+        <div>
+          <span class="block text-sm font-semibold text-slate-200 mb-2">
+            5. Método de pago
+          </span>
+          <div id="paymentMethodsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Método de pago">
+            <!-- Botones generados dinámicamente -->
+          </div>
+          <input type="hidden" id="paymentMethodInput" name="metodoPago" value="Efectivo USD" />
+        </div>
+
+        <!-- 6. Descripción / Nota (opcional) -->
+        <div>
+          <label for="noteInput" class="block text-sm font-semibold text-slate-200 mb-1.5">
+            6. Descripción / Nota <span class="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <input
+            id="noteInput"
+            name="descripcion"
+            type="text"
+            maxlength="160"
+            placeholder="Ej. Pago semanal, compra del día..."
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-base text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          />
+        </div>
+
+        <!-- Mensaje de confirmación o estado de envío -->
+        <div
+          id="submitFeedback"
+          class="hidden rounded-2xl border p-3.5 text-sm font-medium leading-snug"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+        <!-- Botón principal de envío -->
+        <button
+          id="submitBtn"
+          type="submit"
+          class="w-full rounded-2xl bg-emerald-500 px-6 py-4 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition"
+        >
+          Registrar gasto
+        </button>
+      </form>
+    </main>
+
+    <!-- Cola local de pendientes / reintentos -->
+    <section class="mt-6 rounded-3xl border border-slate-800 bg-slate-900 p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Cola de pendientes y reintentos</h2>
+          <p id="queueSummaryText" class="text-xs text-slate-400">
+            0 envíos pendientes en este dispositivo.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="retryAllBtn"
+            type="button"
+            class="rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-3.5 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            Reintentar pendientes
+          </button>
+          <button
+            id="clearSentBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-rose-500/20 hover:border-rose-500/40 hover:text-rose-200 transition"
+          >
+            Limpiar enviados
+          </button>
+        </div>
+      </div>
+
+      <div id="queueList" class="space-y-2.5">
+        <!-- Elementos generados dinámicamente -->
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTES Y LISTAS DE CATÁLOGO (SIN MONTOS NI DATOS PERSONALES)
+      // =========================================================================
+      const STORAGE_KEYS = {
+        WEBHOOK_URL: 'rrg_v2_webhook_url',
+        SECRET_KEY: 'rrg_v2_secret_key',
+        QUEUE_ITEMS: 'rrg_v2_queue_items',
+      };
+
+      const RUBROS_OPERATIVOS = [
+        'Deuda',
+        'Póliza',
+        'Carro',
+        'GYM',
+        'Aporte',
+        'Ropa',
+        'Dentista',
+        'Afeitado',
+        'Internet',
+        'Para gastar (Gastos Variables)',
+      ];
+
+      const METODOS_PAGO = [
+        'Efectivo USD',
+        'Pago Móvil',
+        'Zelle',
+        'Tarjeta',
+        'Transferencia',
+      ];
+
+      // =========================================================================
+      // REFERENCIAS DEL DOM
+      // =========================================================================
+      const dom = {
+        toggleConfigBtn: document.getElementById('toggleConfigBtn'),
+        openConfigQuickBtn: document.getElementById('openConfigQuickBtn'),
+        closeConfigBtn: document.getElementById('closeConfigBtn'),
+        connectionPanel: document.getElementById('connectionPanel'),
+        connectionBanner: document.getElementById('connectionBanner'),
+        connectionStatusText: document.getElementById('connectionStatusText'),
+        webhookUrlInput: document.getElementById('webhookUrlInput'),
+        secretKeyInput: document.getElementById('secretKeyInput'),
+        toggleSecretVisibilityBtn: document.getElementById('toggleSecretVisibilityBtn'),
+        saveConfigBtn: document.getElementById('saveConfigBtn'),
+        clearConfigBtn: document.getElementById('clearConfigBtn'),
+        configFeedback: document.getElementById('configFeedback'),
+        expenseForm: document.getElementById('expenseForm'),
+        expenseDate: document.getElementById('expenseDate'),
+        categorySelect: document.getElementById('categorySelect'),
+        amountInput: document.getElementById('amountInput'),
+        amountError: document.getElementById('amountError'),
+        factorRContainer: document.getElementById('factorRContainer'),
+        factorRInput: document.getElementById('factorRInput'),
+        paymentMethodsContainer: document.getElementById('paymentMethodsContainer'),
+        paymentMethodInput: document.getElementById('paymentMethodInput'),
+        noteInput: document.getElementById('noteInput'),
+        submitFeedback: document.getElementById('submitFeedback'),
+        submitBtn: document.getElementById('submitBtn'),
+        queueSummaryText: document.getElementById('queueSummaryText'),
+        retryAllBtn: document.getElementById('retryAllBtn'),
+        clearSentBtn: document.getElementById('clearSentBtn'),
+        queueList: document.getElementById('queueList'),
+      };
+
+      // =========================================================================
+      // UTILIDADES GENERALES
+      // =========================================================================
+      function getLocalTodayISO() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function generateRequestId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return 'req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function formatNumber(val) {
+        const n = Number(val) || 0;
+        return n.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =========================================================================
+      // ALMACENAMIENTO LOCAL (CREDENCIALES Y COLA DE ENVÍOS)
+      // =========================================================================
+      function getConfig() {
+        try {
+          return {
+            webhookUrl: (localStorage.getItem(STORAGE_KEYS.WEBHOOK_URL) || '').trim(),
+            secretKey: (localStorage.getItem(STORAGE_KEYS.SECRET_KEY) || '').trim(),
+          };
+        } catch (err) {
+          return { webhookUrl: '', secretKey: '' };
+        }
+      }
+
+      function setConfig(webhookUrl, secretKey) {
+        localStorage.setItem(STORAGE_KEYS.WEBHOOK_URL, webhookUrl.trim());
+        localStorage.setItem(STORAGE_KEYS.SECRET_KEY, secretKey.trim());
+      }
+
+      function clearConfig() {
+        localStorage.removeItem(STORAGE_KEYS.WEBHOOK_URL);
+        localStorage.removeItem(STORAGE_KEYS.SECRET_KEY);
+      }
+
+      function loadQueue() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.QUEUE_ITEMS);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          console.error('Error leyendo cola local:', err);
+          return [];
+        }
+      }
+
+      function saveQueue(items) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.QUEUE_ITEMS, JSON.stringify(items));
+        } catch (err) {
+          console.error('Error guardando cola local:', err);
+        }
+      }
+
+      // =========================================================================
+      // RENDERIZADO DE UI
+      // =========================================================================
+      function populateCategories() {
+        RUBROS_OPERATIVOS.forEach((rubro) => {
+          const option = document.createElement('option');
+          option.value = rubro;
+          option.textContent = rubro;
+          dom.categorySelect.appendChild(option);
+        });
+      }
+
+      function renderFactorRButtons() {
+        const current = dom.factorRInput.value;
+        const buttons = dom.factorRContainer.querySelectorAll('.factor-btn');
+        buttons.forEach((btn) => {
+          const isSelected = btn.dataset.factor === current;
+          btn.setAttribute('aria-checked', String(isSelected));
+          btn.className = isSelected
+            ? 'factor-btn rounded-2xl border border-emerald-400 bg-emerald-500/20 px-4 py-3 text-sm font-bold text-emerald-200 ring-2 ring-emerald-400/40 transition active:scale-[0.98]'
+            : 'factor-btn rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-800/70 transition active:scale-[0.98]';
+        });
+      }
+
+      function renderPaymentMethods() {
+        dom.paymentMethodsContainer.innerHTML = '';
+        const current = dom.paymentMethodInput.value;
+
+        METODOS_PAGO.forEach((method) => {
+          const isSelected = method === current;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(isSelected));
+          btn.dataset.method = method;
+          btn.textContent = method;
+          btn.className = isSelected
+            ? 'rounded-2xl border border-emerald-400 bg-emerald-500/20 px-3 py-3 text-xs sm:text-sm font-bold text-emerald-200 ring-2 ring-emerald-400/40 transition active:scale-[0.98]'
+            : 'rounded-2xl border border-slate-700 bg-slate-950 px-3 py-3 text-xs sm:text-sm font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-800/70 transition active:scale-[0.98]';
+
+          btn.addEventListener('click', () => {
+            dom.paymentMethodInput.value = method;
+            renderPaymentMethods();
+          });
+
+          dom.paymentMethodsContainer.appendChild(btn);
+        });
+      }
+
+      function updateConnectionUI() {
+        const { webhookUrl, secretKey } = getConfig();
+        dom.webhookUrlInput.value = webhookUrl;
+        dom.secretKeyInput.value = secretKey;
+
+        const isReady = Boolean(webhookUrl && secretKey);
+
+        if (isReady) {
+          dom.connectionBanner.className =
+            'mb-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm text-emerald-200 flex items-center justify-between gap-3';
+          dom.connectionStatusText.innerHTML =
+            'Conexión configurada: los envíos incluirán tu <strong class="font-semibold text-white">Clave Secreta</strong> y un <strong class="font-semibold text-white">requestId</strong> único.';
+        } else if (webhookUrl || secretKey) {
+          dom.connectionBanner.className =
+            'mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-center justify-between gap-3';
+          dom.connectionStatusText.textContent =
+            'Configuración incompleta: asegúrate de guardar tanto la URL (/exec) como la Clave Secreta.';
+        } else {
+          dom.connectionBanner.className =
+            'mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-center justify-between gap-3';
+          dom.connectionStatusText.textContent =
+            'Sin conexión configurada: los gastos quedarán en cola local hasta que guardes tu URL (/exec) y Clave Secreta.';
+        }
+      }
+
+      function setConfigPanelOpen(open) {
+        dom.connectionPanel.classList.toggle('hidden', !open);
+        dom.toggleConfigBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      function showSubmitFeedback(type, message) {
+        dom.submitFeedback.classList.remove('hidden');
+        if (type === 'success') {
+          dom.submitFeedback.className =
+            'rounded-2xl border border-emerald-500/40 bg-emerald-500/15 p-3.5 text-sm font-medium text-emerald-200 leading-snug';
+        } else if (type === 'warning') {
+          dom.submitFeedback.className =
+            'rounded-2xl border border-amber-500/40 bg-amber-500/15 p-3.5 text-sm font-medium text-amber-200 leading-snug';
+        } else {
+          dom.submitFeedback.className =
+            'rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3.5 text-sm font-medium text-rose-200 leading-snug';
+        }
+        dom.submitFeedback.textContent = message;
+      }
+
+      function renderQueue() {
+        const items = loadQueue();
+        const pendingCount = items.filter((i) => i.status !== 'sent').length;
+        const sentCount = items.filter((i) => i.status === 'sent').length;
+
+        dom.queueSummaryText.textContent =
+          `${pendingCount} pendiente(s) por sincronizar · ${sentCount} enviado(s) en este dispositivo.`;
+        dom.retryAllBtn.disabled = pendingCount === 0;
+
+        dom.queueList.innerHTML = '';
+
+        if (!items.length) {
+          dom.queueList.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-slate-800 bg-slate-950/60 p-5 text-center text-xs sm:text-sm text-slate-400">
+              No hay elementos en la cola local. Los envíos fallidos o sin conexión aparecerán aquí para reintentar.
+            </div>
+          `;
+          return;
+        }
+
+        items.forEach((item) => {
+          const card = document.createElement('div');
+          card.className =
+            'rounded-2xl border border-slate-800 bg-slate-950/90 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+          let badgeHtml = '';
+          if (item.status === 'sent') {
+            badgeHtml =
+              '<span class="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30">Confirmado</span>';
+          } else if (item.status === 'retry') {
+            badgeHtml =
+              '<span class="inline-flex items-center rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300 border border-rose-500/30">Pendiente / Reintentar</span>';
+          } else {
+            badgeHtml =
+              '<span class="inline-flex items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 border border-amber-500/30">En cola</span>';
+          }
+
+          const descHtml = item.descripcion
+            ? `<p class="mt-1 text-xs text-slate-300 truncate">${escapeHTML(item.descripcion)}</p>`
+            : '';
+
+          const actionBtnHtml =
+            item.status !== 'sent'
+              ? `<button type="button" data-retry-id="${escapeHTML(item.requestId)}" class="retry-single-btn shrink-0 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition">Reintentar</button>`
+              : '';
+
+          card.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-white truncate">${escapeHTML(item.rubro)}</span>
+                ${badgeHtml}
+              </div>
+              <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+                <span>${escapeHTML(item.fecha)}</span>
+                <span>·</span>
+                <span>Factor R: ${escapeHTML(item.aplicaFactorR)}</span>
+                <span>·</span>
+                <span>${escapeHTML(item.metodoPago)}</span>
+              </div>
+              <div class="mt-0.5 text-[11px] font-mono text-slate-500 truncate">
+                ID: ${escapeHTML(item.requestId)}
+              </div>
+              ${descHtml}
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+              <div class="text-base font-bold text-emerald-400">${formatNumber(item.monto)}</div>
+              ${actionBtnHtml}
+            </div>
+          `;
+
+          dom.queueList.appendChild(card);
+        });
+
+        dom.queueList.querySelectorAll('.retry-single-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const reqId = btn.getAttribute('data-retry-id');
+            processQueueItemById(reqId);
+          });
+        });
+      }
+
+      // =========================================================================
+      // ENVÍO A GOOGLE APPS SCRIPT WEB APP
+      // =========================================================================
+      async function dispatchPayload(item) {
+        const { webhookUrl, secretKey } = getConfig();
+        if (!webhookUrl) {
+          throw new Error('Falta configurar la URL de Google Apps Script (/exec).');
+        }
+        if (!secretKey) {
+          throw new Error('Falta configurar la Clave Secreta (token).');
+        }
+
+        const bodyPayload = {
+          token: secretKey,
+          requestId: item.requestId,
+          fecha: item.fecha,
+          rubro: item.rubro,
+          monto: item.monto,
+          aplicaFactorR: item.aplicaFactorR,
+          metodoPago: item.metodoPago,
+          descripcion: item.descripcion,
+        };
+
+        // En Google Apps Script Web Apps, enviar text/plain con mode: 'no-cors' evita
+        // bloqueos CORS en redirecciones 302 y entrega el cuerpo JSON a doPost(e).postData.contents.
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify(bodyPayload),
+        });
+
+        return true;
+      }
+
+      async function processQueueItemById(requestId) {
+        const items = loadQueue();
+        const index = items.findIndex((i) => i.requestId === requestId);
+        if (index === -1) return;
+
+        dom.retryAllBtn.disabled = true;
+        try {
+          await dispatchPayload(items[index]);
+          items[index].status = 'sent';
+          items[index].sentAt = new Date().toISOString();
+          saveQueue(items);
+          renderQueue();
+          showSubmitFeedback(
+            'success',
+            `Envío confirmado (${items[index].rubro} · ${formatNumber(items[index].monto)} · ID ${items[index].requestId}).`
+          );
+        } catch (err) {
+          items[index].status = 'retry';
+          saveQueue(items);
+          renderQueue();
+          showSubmitFeedback('warning', `No se pudo reenviar: ${err.message}`);
+        } finally {
+          renderQueue();
+        }
+      }
+
+      async function retryAllPending() {
+        const items = loadQueue();
+        const pending = items.filter((i) => i.status !== 'sent');
+        if (!pending.length) return;
+
+        dom.retryAllBtn.disabled = true;
+        let successCount = 0;
+
+        for (const item of pending) {
+          const idx = items.findIndex((i) => i.requestId === item.requestId);
+          try {
+            await dispatchPayload(item);
+            if (idx !== -1) {
+              items[idx].status = 'sent';
+              items[idx].sentAt = new Date().toISOString();
+            }
+            successCount += 1;
+          } catch (err) {
+            if (idx !== -1) {
+              items[idx].status = 'retry';
+            }
+          }
+        }
+
+        saveQueue(items);
+        renderQueue();
+
+        if (successCount === pending.length) {
+          showSubmitFeedback('success', `Se reenviaron y confirmaron ${successCount} envío(s) pendientes.`);
+        } else if (successCount > 0) {
+          showSubmitFeedback(
+            'warning',
+            `Se confirmaron ${successCount} de ${pending.length} pendientes. Revisa tu conexión o credenciales para el resto.`
+          );
+        } else {
+          showSubmitFeedback(
+            'warning',
+            'Aún no fue posible sincronizar los pendientes. Verifica tu URL (/exec), Clave Secreta y conexión.'
+          );
+        }
+      }
+
+      // =========================================================================
+      // EVENTOS
+      // =========================================================================
+      function bindEvents() {
+        dom.toggleConfigBtn.addEventListener('click', () => {
+          const isOpen = !dom.connectionPanel.classList.contains('hidden');
+          setConfigPanelOpen(!isOpen);
+        });
+
+        dom.openConfigQuickBtn.addEventListener('click', () => {
+          setConfigPanelOpen(true);
+          dom.connectionPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        dom.closeConfigBtn.addEventListener('click', () => {
+          setConfigPanelOpen(false);
+        });
+
+        dom.toggleSecretVisibilityBtn.addEventListener('click', () => {
+          const isPassword = dom.secretKeyInput.type === 'password';
+          dom.secretKeyInput.type = isPassword ? 'text' : 'password';
+          dom.toggleSecretVisibilityBtn.textContent = isPassword ? 'Ocultar' : 'Mostrar';
+        });
+
+        dom.saveConfigBtn.addEventListener('click', () => {
+          const url = dom.webhookUrlInput.value.trim();
+          const secret = dom.secretKeyInput.value.trim();
+
+          if (url) {
+            try {
+              const parsed = new URL(url);
+              if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+                throw new Error('Protocolo inválido');
+              }
+            } catch (err) {
+              dom.configFeedback.className = 'text-xs text-rose-400 font-medium';
+              dom.configFeedback.textContent = 'La URL debe ser válida (ej. https://script.google.com/macros/s/.../exec).';
+              return;
+            }
+          }
+
+          setConfig(url, secret);
+          updateConnectionUI();
+          dom.configFeedback.className = 'text-xs text-emerald-400 font-medium';
+          dom.configFeedback.textContent = 'Configuración guardada en este navegador.';
+        });
+
+        dom.clearConfigBtn.addEventListener('click', () => {
+          clearConfig();
+          updateConnectionUI();
+          dom.configFeedback.className = 'text-xs text-amber-300 font-medium';
+          dom.configFeedback.textContent = 'Credenciales locales eliminadas.';
+        });
+
+        dom.factorRContainer.querySelectorAll('.factor-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            dom.factorRInput.value = btn.dataset.factor;
+            renderFactorRButtons();
+          });
+        });
+
+        dom.amountInput.addEventListener('input', () => {
+          dom.amountError.textContent = '';
+        });
+
+        dom.expenseForm.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          dom.amountError.textContent = '';
+
+          const fecha = dom.expenseDate.value;
+          const rubro = dom.categorySelect.value;
+          const montoRaw = parseFloat(dom.amountInput.value);
+          const aplicaFactorR = dom.factorRInput.value === 'No' ? 'No' : 'Sí';
+          const metodoPago = dom.paymentMethodInput.value || METODOS_PAGO[0];
+          const descripcion = dom.noteInput.value.trim();
+
+          if (!fecha) {
+            showSubmitFeedback('error', 'Selecciona una fecha válida para el gasto.');
+            dom.expenseDate.focus();
+            return;
+          }
+
+          if (!rubro) {
+            showSubmitFeedback('error', 'Selecciona un rubro.');
+            dom.categorySelect.focus();
+            return;
+          }
+
+          if (Number.isNaN(montoRaw) || montoRaw <= 0) {
+            dom.amountError.textContent = 'Ingresa un monto nominal mayor a 0.';
+            showSubmitFeedback('error', 'El monto nominal debe ser mayor que cero.');
+            dom.amountInput.focus();
+            return;
+          }
+
+          // Nuevo requestId único por envío para garantizar idempotencia ante reintentos
+          const queueItem = {
+            requestId: generateRequestId(),
+            fecha,
+            rubro,
+            monto: Number(montoRaw.toFixed(2)),
+            aplicaFactorR,
+            metodoPago,
+            descripcion,
+            status: 'queued',
+            createdAt: new Date().toISOString(),
+          };
+
+          const items = loadQueue();
+          items.unshift(queueItem);
+          saveQueue(items.slice(0, 100));
+          renderQueue();
+
+          const { webhookUrl, secretKey } = getConfig();
+          dom.submitBtn.disabled = true;
+          dom.submitBtn.textContent = 'Enviando...';
+
+          try {
+            if (!webhookUrl || !secretKey) {
+              throw new Error('Falta URL (/exec) o Clave Secreta en Conexión y Seguridad.');
+            }
+
+            await dispatchPayload(queueItem);
+
+            const updated = loadQueue();
+            const foundIdx = updated.findIndex((i) => i.requestId === queueItem.requestId);
+            if (foundIdx !== -1) {
+              updated[foundIdx].status = 'sent';
+              updated[foundIdx].sentAt = new Date().toISOString();
+              saveQueue(updated);
+            }
+            renderQueue();
+
+            dom.amountInput.value = '';
+            dom.noteInput.value = '';
+
+            showSubmitFeedback(
+              'success',
+              `Gasto registrado y enviado: ${queueItem.rubro} · ${formatNumber(queueItem.monto)} (Factor R: ${queueItem.aplicaFactorR} · ID: ${queueItem.requestId}).`
+            );
+          } catch (err) {
+            const updated = loadQueue();
+            const foundIdx = updated.findIndex((i) => i.requestId === queueItem.requestId);
+            if (foundIdx !== -1) {
+              updated[foundIdx].status = 'retry';
+              saveQueue(updated);
+            }
+            renderQueue();
+
+            showSubmitFeedback(
+              'warning',
+              `Guardado en cola local para reintento (ID: ${queueItem.requestId}). Motivo: ${err.message}`
+            );
+          } finally {
+            dom.submitBtn.disabled = false;
+            dom.submitBtn.textContent = 'Registrar gasto';
+          }
+        });
+
+        dom.retryAllBtn.addEventListener('click', retryAllPending);
+
+        dom.clearSentBtn.addEventListener('click', () => {
+          const remaining = loadQueue().filter((i) => i.status !== 'sent');
+          saveQueue(remaining);
+          renderQueue();
+          showSubmitFeedback('warning', 'Se limpiaron los envíos confirmados de la cola local.');
+        });
+      }
+
+      // =========================================================================
+      // INICIO
+      // =========================================================================
+      function init() {
+        dom.expenseDate.value = getLocalTodayISO();
+        populateCategories();
+        renderFactorRButtons();
+        renderPaymentMethods();
+        updateConnectionUI();
+        renderQueue();
+        bindEvents();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
